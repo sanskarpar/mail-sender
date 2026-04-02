@@ -10,7 +10,7 @@ const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || "your-secret-key"
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await auth()
@@ -21,7 +21,8 @@ export async function GET(
       )
     }
 
-    const emailId = params.id
+    const resolvedParams = await params
+    const emailId = resolvedParams.id
 
     await client.connect()
     const smtpConfigs = client.db("mails").collection("smtp_configs")
@@ -57,16 +58,44 @@ export async function GET(
             return
           }
 
-          const fetch = imap.fetch(emailId, {
-            bodies: '',
-            markSeen: false
-          })
+          // emailId may be stored as `${user}-uid-<uid>` or `${user}-seq-<seqno>`
+          let fetchObj: any
+          const uidMatch = String(emailId).match(/-uid-(\d+)$/)
+          const seqMatch = String(emailId).match(/-seq-(\d+)(?:-|$)/)
+
+          if (uidMatch) {
+            const uid = uidMatch[1]
+            fetchObj = imap.fetch(uid, {
+              bodies: '',
+              markSeen: false
+            })
+          } else if (seqMatch) {
+            const seq = seqMatch[1]
+            fetchObj = imap.seq.fetch(seq, {
+              bodies: '',
+              markSeen: false
+            })
+          } else if (/^\d+$/.test(String(emailId))) {
+            // plain numeric id treat as sequence number
+            fetchObj = imap.seq.fetch(String(emailId), {
+              bodies: '',
+              markSeen: false
+            })
+          } else {
+            // fallback: try fetching by sequence (may error if invalid)
+            fetchObj = imap.fetch(emailId, {
+              bodies: '',
+              markSeen: false
+            })
+          }
+
+          const fetch = fetchObj
 
           let rawEmail = ''
 
-          fetch.on('message', (msg, seqno) => {
-            msg.on('body', (stream, info) => {
-              stream.on('data', (chunk) => {
+          fetch.on('message', (msg: any, seqno: number) => {
+            msg.on('body', (stream: any, info: any) => {
+              stream.on('data', (chunk: any) => {
                 rawEmail += chunk.toString()
               })
             })

@@ -82,18 +82,18 @@ export default function SmtpConfigForm({ onConfigSaved }: SmtpConfigFormProps) {
   }
 
   return (
-    <div className="max-w-md mx-auto bg-white p-6 rounded-lg shadow">
+    <div className="max-w-md mx-auto bg-white dark:bg-[var(--panel-bg)] dark:text-white p-6 rounded-lg shadow">
       <h2 className="text-xl font-bold mb-4">Email Configuration</h2>
       
       <div className="mb-4">
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label className="block text-sm font-medium text-black dark:text-white mb-2">
           Quick Setup:
         </label>
         <div className="flex gap-2">
           <button
             type="button"
             onClick={() => applyPreset("gmail")}
-            className="px-3 py-1 text-sm bg-blue-100 text-blue-700 rounded hover:bg-blue-200"
+            className="px-3 py-1 text-sm bg-blue-100 text-blue-700 rounded hover:bg-blue-200 dark:bg-[rgba(59,130,246,0.12)] dark:text-white"
           >
             Gmail
           </button>
@@ -116,13 +116,13 @@ export default function SmtpConfigForm({ onConfigSaved }: SmtpConfigFormProps) {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700">
+          <label className="block text-sm font-medium text-black dark:text-white">
             IMAP Host
           </label>
           <input
             type="text"
             required
-            className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+            className="mt-1 block w-full px-3 py-2 border border-gray-300 dark:border-[var(--border-color)] rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-[var(--panel-bg)] dark:text-white"
             placeholder="e.g., imap.gmail.com"
             value={config.host}
             onChange={(e) => setConfig(prev => ({ ...prev, host: e.target.value }))}
@@ -130,26 +130,26 @@ export default function SmtpConfigForm({ onConfigSaved }: SmtpConfigFormProps) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700">
+          <label className="block text-sm font-medium text-black dark:text-white">
             Port
           </label>
           <input
             type="number"
             required
-            className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+            className="mt-1 block w-full px-3 py-2 border border-gray-300 dark:border-[var(--border-color)] rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-[var(--panel-bg)] dark:text-white"
             value={config.port}
             onChange={(e) => setConfig(prev => ({ ...prev, port: e.target.value }))}
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700">
+          <label className="block text-sm font-medium text-black dark:text-white">
             Email Address
           </label>
           <input
             type="email"
             required
-            className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+            className="mt-1 block w-full px-3 py-2 border border-gray-300 dark:border-[var(--border-color)] rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-[var(--panel-bg)] dark:text-white"
             placeholder="your.email@example.com"
             value={config.username}
             onChange={(e) => setConfig(prev => ({ ...prev, username: e.target.value }))}
@@ -157,18 +157,18 @@ export default function SmtpConfigForm({ onConfigSaved }: SmtpConfigFormProps) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700">
+          <label className="block text-sm font-medium text-black dark:text-white">
             Password / App Password
           </label>
           <input
             type="password"
             required
-            className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+            className="mt-1 block w-full px-3 py-2 border border-gray-300 dark:border-[var(--border-color)] rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-[var(--panel-bg)] dark:text-white"
             placeholder="Your email password or app password"
             value={config.password}
             onChange={(e) => setConfig(prev => ({ ...prev, password: e.target.value }))}
           />
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="text-xs text-gray-500 dark:text-[var(--muted-text)] mt-1">
             For Gmail, use an App Password instead of your regular password
           </p>
         </div>
@@ -179,9 +179,9 @@ export default function SmtpConfigForm({ onConfigSaved }: SmtpConfigFormProps) {
             id="secure"
             checked={config.secure}
             onChange={(e) => setConfig(prev => ({ ...prev, secure: e.target.checked }))}
-            className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+            className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-[var(--border-color)] rounded"
           />
-          <label htmlFor="secure" className="ml-2 block text-sm text-gray-700">
+          <label htmlFor="secure" className="ml-2 block text-sm text-black dark:text-white">
             Use SSL/TLS
           </label>
         </div>

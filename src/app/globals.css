@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 :root {
+  /* Light theme */
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #000000;
 }
 
 @theme inline {
@@ -12,10 +13,58 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* Dark theme when `.dark` is present on <html> */
+.dark {
+  --background: #0a0a0a;
+  --foreground: #ffffff;
+}
+
+/* Dark-mode utility overrides for Tailwind classes used in components */
+.dark {
+  --panel-bg: #0f0f0f;
+  --muted-text: rgba(255,255,255,0.72);
+  --muted-text-2: rgba(255,255,255,0.56);
+  --border-color: rgba(255,255,255,0.06);
+}
+
+/* Background utilities */
+.dark .bg-white,
+.dark .bg-gray-50,
+.dark .bg-gray-100,
+.dark .hover\:bg-gray-50:hover,
+.dark .hover\:bg-white:hover {
+  background-color: var(--panel-bg) !important;
+}
+
+/* Text utilities */
+.dark .text-gray-900,
+.dark .text-gray-800,
+.dark .text-gray-700,
+.dark .text-gray-600,
+.dark .text-gray-500,
+.dark .text-gray-400,
+.dark .text-gray-300 {
+  color: var(--foreground) !important;
+}
+
+.dark .text-gray-500 { color: var(--muted-text) !important; }
+.dark .text-gray-400 { color: var(--muted-text-2) !important; }
+
+/* Borders */
+.dark .border-gray-300,
+.dark .border-gray-200,
+.dark .border-gray-100 {
+  border-color: var(--border-color) !important;
+}
+
+/* Utility to make buttons and panels show contrast in dark mode */
+.dark .bg-white\/50 { background-color: rgba(255,255,255,0.04) !important; }
+
+/* Fallback to respect system preference if user hasn't selected a theme */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not(.user-selected-theme) {
     --background: #0a0a0a;
-    --foreground: #ededed;
+    --foreground: #ffffff;
   }
 }
 
@@ -24,3 +73,14 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Buttons and other elements can still use Tailwind utilities; avoid forcing colors globally */
+
+/* In light mode, force textual content to black, but allow buttons with their own styles
+   to keep their colors. Add `.force-black` to any button to explicitly make its text black. */
+:root:not(.dark) :where(h1,h2,h3,h4,h5,h6,p,span,li,label,td,th,a,strong,em)
+{ color: var(--foreground) !important; }
+
+:root:not(.dark) button:not(.force-black),
+:root:not(.dark) .btn:not(.force-black)
+{ color: unset !important; }

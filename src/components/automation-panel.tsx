@@ -351,8 +351,8 @@ export default function AutomationPanel() {
       </div>
 
       {/* Automation Status */}
-      <div className="mb-6 p-4 bg-gray-100 rounded">
-        <h2 className="text-lg font-semibold mb-2">Automation Status</h2>
+      <div className="mb-6 p-4 bg-gray-100 dark:bg-[var(--panel-bg)] rounded">
+        <h2 className="text-lg font-semibold mb-2 text-black dark:text-white">Automation Status</h2>
         
         {/* Background Service Status */}
         <div className="mb-4">
@@ -373,7 +373,7 @@ export default function AutomationPanel() {
 
         {/* User Automation Status */}
         <div>
-          <h3 className="font-medium mb-2">Your Automation Settings</h3>
+          <h3 className="font-medium mb-2 text-black dark:text-white">Your Automation Settings</h3>
           <div className="flex items-center gap-4">
             <span className={`px-2 py-1 rounded text-sm ${
               automationStatus.enabled 
@@ -383,7 +383,7 @@ export default function AutomationPanel() {
               {automationStatus.enabled ? "Enabled" : "Disabled"}
             </span>
             {automationStatus.lastCheck && (
-              <span className="text-sm text-gray-600">
+              <span className="text-sm text-gray-600 dark:text-[var(--muted-text)]">
                 Last check: {new Date(automationStatus.lastCheck).toLocaleString()}
               </span>
             )}
@@ -394,7 +394,7 @@ export default function AutomationPanel() {
       {/* Templates List */}
       <div className="mb-6">
         <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold">Automation Templates</h2>
+          <h2 className="text-xl font-semibold text-black dark:text-white">Automation Templates</h2>
           <button
             onClick={() => setShowCreateForm(true)}
             className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded"
@@ -404,7 +404,7 @@ export default function AutomationPanel() {
         </div>
 
         {templates.length === 0 ? (
-          <p className="text-gray-600">No automation templates created yet.</p>
+          <p className="text-gray-600 dark:text-[var(--muted-text)]">No automation templates created yet.</p>
         ) : (
           <div className="space-y-4">
             {templates.map((template) => (
@@ -415,7 +415,7 @@ export default function AutomationPanel() {
                     <span className={`px-2 py-1 rounded text-xs ${
                       template.enabled 
                         ? "bg-green-100 text-green-800" 
-                        : "bg-gray-100 text-gray-800"
+                            : "bg-gray-100 text-gray-800 dark:bg-[rgba(255,255,255,0.04)] dark:text-white"
                     }`}>
                       {template.enabled ? "Enabled" : "Disabled"}
                     </span>
@@ -446,7 +446,7 @@ export default function AutomationPanel() {
                   </div>
                 </div>
                 
-                <div className="text-sm text-gray-600 mb-2">
+                <div className="text-sm text-gray-600 dark:text-[var(--muted-text)] mb-2">
                   <strong>Conditions:</strong>
                   {template.conditions.senderContains && (
                     <span className="ml-2">Sender contains: "{template.conditions.senderContains}"</span>
@@ -464,7 +464,7 @@ export default function AutomationPanel() {
                   )}
                 </div>
                 
-                <div className="text-sm text-gray-600">
+                <div className="text-sm text-gray-600 dark:text-[var(--muted-text)]">
                   <strong>Reply:</strong> {template.response.subject}
                   {template.response.delay && template.response.delay > 0 && (
                     <span className="ml-2">(Delay: {template.response.delay}s)</span>
@@ -479,7 +479,7 @@ export default function AutomationPanel() {
       {/* Create/Edit Form */}
       {showCreateForm && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-white dark:bg-[var(--panel-bg)] dark:text-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl font-semibold mb-4">
               {editingTemplate ? "Edit Automation Template" : "Create Automation Template"}
             </h2>
@@ -509,7 +509,7 @@ export default function AutomationPanel() {
 
               <div>
                 <h3 className="text-lg font-semibold mb-2">Trigger Conditions</h3>
-                <p className="text-sm text-gray-600 mb-3">Leave empty to match all emails</p>
+                <p className="text-sm text-gray-600 dark:text-[var(--muted-text)] mb-3">Leave empty to match all emails</p>
                 
                 <div className="space-y-3">
                   <div>
@@ -573,7 +573,7 @@ export default function AutomationPanel() {
                       placeholder="e.g., Re: {{subject}} - Auto Reply"
                       required
                     />
-                    <p className="text-xs text-gray-500 mt-1">
+                    <p className="text-xs text-gray-500 dark:text-[var(--muted-text)] mt-1">
                       Use {"{{subject}}"} for original subject, {"{{from}}"} for sender, {"{{body}}"} for original message
                     </p>
                   </div>
@@ -617,7 +617,7 @@ export default function AutomationPanel() {
                       className="w-full p-2 border rounded"
                       placeholder="0"
                     />
-                    <p className="text-xs text-gray-500 mt-1">
+                    <p className="text-xs text-gray-500 dark:text-[var(--muted-text)] mt-1">
                       Delay before sending the reply (0 for immediate)
                     </p>
                   </div>

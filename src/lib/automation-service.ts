@@ -12,6 +12,7 @@ interface ProcessedEmail {
   id: string
   subject: string
   from: string
+  fromAddress?: string
   date: Date
   body: string
   messageId: string
@@ -25,6 +26,7 @@ let isRunning = false
 
 class AutomationService {
   private intervalId: NodeJS.Timeout | null = null
+  private isProcessing = false
 
   async start() {
     if (this.intervalId) {
@@ -63,7 +65,13 @@ class AutomationService {
   }
 
   private async processAutomations() {
+    if (this.isProcessing) {
+      console.log("Skipping automation cycle because previous cycle is still running")
+      return
+    }
+
     try {
+      this.isProcessing = true
       await client.connect()
       
       // Get all users with enabled automation
@@ -95,6 +103,7 @@ class AutomationService {
     } catch (error) {
       console.error("Process automations error:", error)
     } finally {
+      this.isProcessing = false
       try {
         await client.close()
       } catch (error) {
@@ -127,15 +136,20 @@ class AutomationService {
 
       // Check for new emails with timeout protection
       console.log(`Checking emails for user ${userId}...`)
+      let fetchTimeout: NodeJS.Timeout | null = null
       const newEmails = await Promise.race([
         this.fetchNewEmails(config),
         new Promise<ProcessedEmail[]>((resolve) => {
-          setTimeout(() => {
+          fetchTimeout = setTimeout(() => {
             console.log(`Email fetch timeout for user ${userId}`)
             resolve([])
-          }, 15000) // 15 second timeout for the whole operation
+          }, 30000) // 30 second timeout for the whole operation
         })
       ])
+
+      if (fetchTimeout) {
+        clearTimeout(fetchTimeout)
+      }
       
       if (newEmails.length === 0) {
         console.log(`No new emails found for user ${userId}`)
@@ -145,15 +159,19 @@ class AutomationService {
       console.log(`Found ${newEmails.length} new emails for user ${userId}`)
 
       // Process each new email against automation templates
+      let repliesSent = 0
       for (const email of newEmails) {
+        let matchedTemplate = false
         try {
           for (const template of userTemplates) {
             if (this.shouldAutoReply(email, template)) {
+              matchedTemplate = true
               console.log(`Sending automated reply for email "${email.subject}" using template "${template.name}"`)
               
               const result = await this.sendAutomatedReply(email, template, config)
               
               if (result.success) {
+                repliesSent++
                 console.log(`Automated reply sent successfully: ${result.messageId}`)
               } else {
                 console.error(`Failed to send automated reply: ${result.error}`)
@@ -167,10 +185,16 @@ class AutomationService {
               break // Only send one automated reply per email
             }
           }
+
+          if (!matchedTemplate) {
+            console.log(`No automation template matched email "${email.subject}" from ${email.from}`)
+          }
         } catch (emailError) {
           console.error(`Error processing email ${email.id}:`, emailError)
         }
       }
+
+      console.log(`Automation summary for ${userId}: ${newEmails.length} emails checked, ${repliesSent} replies sent`)
     } catch (error) {
       console.error(`Error in processUserAutomation for ${userId}:`, error)
     }
@@ -214,11 +238,8 @@ class AutomationService {
             return
           }
 
-          // Search for emails from the last 5 minutes to get recent emails
-          const fiveMinutesAgo = new Date()
-          fiveMinutesAgo.setMinutes(fiveMinutesAgo.getMinutes() - 5)
-          
-          imapClient.search([['SINCE', fiveMinutesAgo]], (err, results) => {
+          // IMAP SINCE is day-granular; combine with UNSEEN and fetch only latest few.
+          imapClient.search(["UNSEEN"], (err, results) => {
             if (err) {
               console.error('IMAP search error:', err)
               imapClient.end()
@@ -257,6 +278,7 @@ class AutomationService {
                     id: parsed.messageId || `temp-${Date.now()}-${Math.random()}`,
                     subject: parsed.subject || 'No Subject',
                     from: parsed.from?.text || 'Unknown',
+                    fromAddress: parsed.from?.value?.[0]?.address || undefined,
                     date: parsed.date || new Date(),
                     body: parsed.text || parsed.html || '',
                     messageId: parsed.messageId || '',
@@ -338,10 +360,11 @@ class AutomationService {
 
   private shouldAutoReply(email: ProcessedEmail, template: any): boolean {
     const conditions = template.conditions
+    const senderHaystack = `${email.from} ${email.fromAddress || ""}`.toLowerCase()
     
     // Check sender condition
     if (conditions.senderContains) {
-      if (!email.from.toLowerCase().includes(conditions.senderContains.toLowerCase())) {
+      if (!senderHaystack.includes(conditions.senderContains.toLowerCase())) {
         return false
       }
     }
@@ -407,7 +430,7 @@ class AutomationService {
       // Prepare email options
       const mailOptions: any = {
         from: config.username,
-        to: email.from,
+        to: email.fromAddress || email.from,
         subject: template.response.subject.replace('{{subject}}', email.subject),
       }
 

@@ -7,6 +7,24 @@ import { auth } from "../../../../auth"
 
 const client = new MongoClient(process.env.MONGODB_URI!)
 const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || "your-secret-key"
+const CACHE_TTL_MS = parseInt(process.env.EMAIL_CACHE_TTL_MS || "300000", 10) // 5 minutes
+let mongoConnected = false
+let emailsIndexEnsured = false
+
+async function ensureMongoConnected() {
+  if (!mongoConnected) {
+    await client.connect()
+    mongoConnected = true
+  }
+
+  if (!emailsIndexEnsured) {
+    await client
+      .db("mails")
+      .collection("emails")
+      .createIndex({ userId: 1, date: -1 })
+    emailsIndexEnsured = true
+  }
+}
 
 interface EmailData {
   id: string
@@ -36,9 +54,10 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url)
     const limit = parseInt(searchParams.get("limit") || "10")
+    const offset = parseInt(searchParams.get("offset") || "0")
     const force = searchParams.get("force") === "true"
 
-    await client.connect()
+    await ensureMongoConnected()
     const smtpConfigs = client.db("mails").collection("smtp_configs")
     const emails = client.db("mails").collection("emails")
 
@@ -55,23 +74,36 @@ export async function GET(request: NextRequest) {
     const bytes = CryptoJS.AES.decrypt(config.password, ENCRYPTION_KEY)
     const decryptedPassword = bytes.toString(CryptoJS.enc.Utf8)
 
-    // Check cache
-    const cachedEmails = await emails
-      .find({ userId: session.user.email })
-      .sort({ date: -1 })
-      .limit(limit)
-      .toArray()
+    // Check cache first so we can avoid IMAP work on common page loads.
+    const [totalCachedCount, cachedEmails] = await Promise.all([
+      emails.countDocuments({ userId: session.user.email }),
+      emails
+        .find({ userId: session.user.email })
+        .sort({ date: -1 })
+        .skip(offset)
+        .limit(limit)
+        .toArray()
+    ])
 
-    const oneMinuteAgo = new Date(Date.now() - 1 * 60 * 1000)
-    const hasRecentCache = !force && cachedEmails.length >= Math.min(limit, 10) && 
-      cachedEmails.some(email => email.fetchedAt && email.fetchedAt > oneMinuteAgo)
+    const ttlThreshold = new Date(Date.now() - CACHE_TTL_MS)
+    const hasFreshCache = cachedEmails.some(email => email.fetchedAt && email.fetchedAt > ttlThreshold)
+    const hasCompleteCachedPage = cachedEmails.length === limit || offset + cachedEmails.length >= totalCachedCount
+    const canServeCache = !force && cachedEmails.length > 0 && (hasFreshCache || hasCompleteCachedPage)
 
-    if (hasRecentCache) {
+    if (canServeCache) {
       console.log(`Using cached emails: ${cachedEmails.length} emails`)
-      return NextResponse.json({ emails: cachedEmails.slice(0, limit), fromCache: true })
+      const hasMore = totalCachedCount > offset + cachedEmails.length || cachedEmails.length === limit
+      return NextResponse.json({
+        emails: cachedEmails.slice(0, limit),
+        fromCache: true,
+        total: totalCachedCount,
+        hasMore,
+        stale: !hasFreshCache,
+      })
     }
 
     // Fetch emails from IMAP
+    let mailboxTotal = 0
     const fetchedEmails = await Promise.race([
       new Promise<EmailData[]>((resolve, reject) => {
         const imap = new Imap({
@@ -106,9 +138,17 @@ export async function GET(request: NextRequest) {
             // Get the range of most recent emails by sequence number
             // Sequence numbers are 1-based and the highest number is the most recent
             const totalEmails = box.messages.total
-            const emailsToFetch = Math.min(totalEmails, limit)
-            const startSeq = Math.max(1, totalEmails - emailsToFetch + 1)
-            const endSeq = totalEmails
+            mailboxTotal = totalEmails
+
+            if (offset >= totalEmails) {
+              resolve([])
+              return
+            }
+
+            const endSeq = totalEmails - offset
+            const availableFromOffset = totalEmails - offset
+            const emailsToFetch = Math.min(limit, availableFromOffset)
+            const startSeq = Math.max(1, endSeq - emailsToFetch + 1)
             
             console.log(`Fetching emails from sequence ${startSeq} to ${endSeq} (${emailsToFetch} emails)`)
 
@@ -137,7 +177,11 @@ export async function GET(request: NextRequest) {
                 
                 msg.once('end', async () => {
                   try {
-                    const parsed = await simpleParser(rawEmail)
+                    const parsed = await simpleParser(rawEmail, {
+                      skipTextToHtml: true,
+                      skipHtmlToText: true,
+                      skipImageLinks: true,
+                    })
                     
                     // Extract text content
                     let bodyText = ''
@@ -167,11 +211,6 @@ export async function GET(request: NextRequest) {
                       read: isRead,
                       seqno: seqno,
                       uid: uid,
-                      fullContent: {
-                        text: parsed.text || '',
-                        html: parsed.html || '',
-                        attachments: parsed.attachments?.length || 0
-                      }
                     })
                     
                     processedCount++
@@ -262,7 +301,7 @@ export async function GET(request: NextRequest) {
                   imap.end()
                   resolve([])
                 }
-              }, 2000) // Wait 2 seconds for any remaining async processing
+              }, 250) // Small buffer for remaining async message parsing
             })
           })
         })
@@ -285,20 +324,28 @@ export async function GET(request: NextRequest) {
 
     console.log(`Successfully fetched ${fetchedEmails.length} emails`)
 
-    // Clear old cache and insert new emails
-    await emails.deleteMany({ userId: session.user.email })
-
+    // Upsert only fetched page to keep existing cache pages intact.
     if (fetchedEmails.length > 0) {
-      const emailsWithUserId = fetchedEmails.map(email => ({
-        ...email,
-        userId: session.user!.email,
-        fetchedAt: new Date()
-      }))
-
-      await emails.insertMany(emailsWithUserId)
+      const fetchedAt = new Date()
+      await emails.bulkWrite(
+        fetchedEmails.map(email => ({
+          updateOne: {
+            filter: { userId: session.user!.email, id: email.id },
+            update: {
+              $set: {
+                ...email,
+                userId: session.user!.email,
+                fetchedAt
+              }
+            },
+            upsert: true
+          }
+        }))
+      )
     }
 
-    return NextResponse.json({ emails: fetchedEmails, fromCache: false })
+    const hasMore = mailboxTotal > offset + fetchedEmails.length
+    return NextResponse.json({ emails: fetchedEmails, fromCache: false, total: mailboxTotal, hasMore })
 
   } catch (error) {
     console.error("Fetch emails error:", error)
@@ -306,11 +353,5 @@ export async function GET(request: NextRequest) {
       { error: "Failed to fetch emails", details: error instanceof Error ? error.message : String(error) },
       { status: 500 }
     )
-  } finally {
-    try {
-      await client.close()
-    } catch (error) {
-      console.error("MongoDB connection close error:", error)
-    }
   }
 }

@@ -104,34 +104,34 @@ export default function ComposeEmail({ replyToEmail, onEmailSent }: ComposeEmail
   }
 
   return (
-    <div className="bg-white shadow rounded-lg">
+    <div className="bg-white dark:bg-[var(--panel-bg)] dark:text-white shadow rounded-lg">
       <div className="px-4 py-5 sm:p-6">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-medium text-gray-900">
+          <h3 className="text-lg font-medium text-black dark:text-white">
             {replyToEmail ? "Reply to Email" : "Compose New Email"}
           </h3>
           {replyToEmail && (
-            <span className="text-sm text-gray-500">
+            <span className="text-sm text-gray-500 dark:text-[var(--muted-text)]">
               Replying to: {replyToEmail.from}
             </span>
           )}
         </div>
 
         {error && (
-          <div className="mb-4 p-4 text-sm text-red-700 bg-red-100 border border-red-300 rounded-md">
+            <div className="mb-4 p-4 text-sm text-red-700 bg-red-100 dark:bg-[rgba(220,38,38,0.06)] dark:text-red-300 border border-red-300 rounded-md">
             {error}
           </div>
         )}
 
         {success && (
-          <div className="mb-4 p-4 text-sm text-green-700 bg-green-100 border border-green-300 rounded-md">
+          <div className="mb-4 p-4 text-sm text-green-700 bg-green-100 dark:bg-[rgba(16,185,129,0.06)] dark:text-green-300 border border-green-300 rounded-md">
             {success}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="to" className="block text-sm font-medium text-gray-700">
+            <label htmlFor="to" className="block text-sm font-medium text-black dark:text-white">
               To
             </label>
             <input
@@ -139,14 +139,14 @@ export default function ComposeEmail({ replyToEmail, onEmailSent }: ComposeEmail
               id="to"
               value={formData.to}
               onChange={(e) => setFormData({ ...formData, to: e.target.value })}
-              className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+              className="mt-1 block w-full border border-gray-300 dark:border-[var(--border-color)] rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-[var(--panel-bg)] dark:text-white"
               placeholder="recipient@example.com"
               required
             />
           </div>
 
           <div>
-            <label htmlFor="subject" className="block text-sm font-medium text-gray-700">
+            <label htmlFor="subject" className="block text-sm font-medium text-black dark:text-white">
               Subject
             </label>
             <input
@@ -154,7 +154,7 @@ export default function ComposeEmail({ replyToEmail, onEmailSent }: ComposeEmail
               id="subject"
               value={formData.subject}
               onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-              className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+              className="mt-1 block w-full border border-gray-300 dark:border-[var(--border-color)] rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 dark:bg-[var(--panel-bg)] dark:text-white"
               placeholder="Email subject"
               required
             />
@@ -162,7 +162,7 @@ export default function ComposeEmail({ replyToEmail, onEmailSent }: ComposeEmail
 
           <div>
             <div className="flex items-center justify-between">
-              <label htmlFor="text" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="text" className="block text-sm font-medium text-black dark:text-white">
                 Message
               </label>
               <div className="flex items-center space-x-2">
@@ -171,9 +171,9 @@ export default function ComposeEmail({ replyToEmail, onEmailSent }: ComposeEmail
                     type="checkbox"
                     checked={isHtml}
                     onChange={(e) => setIsHtml(e.target.checked)}
-                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-[var(--border-color)] rounded"
                   />
-                  <span className="ml-2 text-sm text-gray-600">HTML Format</span>
+                  <span className="ml-2 text-sm text-gray-600 dark:text-[var(--muted-text)]">HTML Format</span>
                 </label>
               </div>
             </div>
@@ -183,7 +183,7 @@ export default function ComposeEmail({ replyToEmail, onEmailSent }: ComposeEmail
               value={formData.text}
               onChange={handleTextareaChange}
               rows={8}
-              className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 resize-none overflow-hidden"
+              className="mt-1 block w-full border border-gray-300 dark:border-[var(--border-color)] rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 resize-none overflow-hidden dark:bg-[var(--panel-bg)] dark:text-white"
               placeholder="Type your message here..."
               required
               style={{ minHeight: '120px' }}
@@ -191,7 +191,7 @@ export default function ComposeEmail({ replyToEmail, onEmailSent }: ComposeEmail
           </div>
 
           <div className="flex justify-between items-center">
-            <div className="text-sm text-gray-500">
+              <div className="text-sm text-gray-500 dark:text-[var(--muted-text)]">
               {isHtml && "HTML formatting will be applied"}
             </div>
             <div className="flex space-x-3">
@@ -202,7 +202,7 @@ export default function ComposeEmail({ replyToEmail, onEmailSent }: ComposeEmail
                   setError("")
                   setSuccess("")
                 }}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white dark:bg-[var(--panel-bg)] dark:text-white border border-gray-300 dark:border-[var(--border-color)] rounded-md shadow-sm hover:bg-gray-50 dark:hover:bg-[rgba(255,255,255,0.02)] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
               >
                 Clear
               </button>
