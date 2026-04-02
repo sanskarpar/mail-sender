@@ -7,6 +7,8 @@ import { auth } from "../../../../auth"
 const client = new MongoClient(process.env.MONGODB_URI!)
 const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || "your-secret-key"
 
+//daoihdahodha
+
 interface SendEmailRequest {
   to: string
   subject: string
